@@ -12,7 +12,7 @@ import { getSessionLocationApiUrl } from '../hooks/useQueueRooms';
 import { type NewVisitPayload, type ProviderResponse } from '../types';
 import { type ResourceFilterCriteria, ResourceRepresentation, toQueryParams } from '../utils/resource-filter-criteria';
 import { type PageableResult } from '../utils/pageable-result';
-import { QueueStatus } from '../utils/utils';
+import { extractErrorMessagesFromResponse, handleMutate, QueueStatus } from '../utils/utils';
 import { useEffect, useState } from 'react';
 import last from 'lodash-es/last';
 export const patientQueueStartVisitFormWorkspace = 'patient-queues-start-visit-form-workspace';
@@ -442,3 +442,39 @@ export const launchStartVisitForm = () => {
     },
   );
 };
+
+/**
+ * Lifecycle actions that must go through the provider queue endpoint, because moves
+ * into or out of ON_HOLD / NO_SHOW are rejected on the legacy /patientqueue endpoint.
+ * RECALL brings a held or no-show entry back as called; REOPEN puts it back to waiting.
+ */
+export type QueueLifecycleAction = 'HOLD' | 'NO_SHOW' | 'RECALL' | 'REOPEN';
+
+const lifecycleStatusByAction: Record<QueueLifecycleAction, string> = {
+  HOLD: 'HOLD',
+  NO_SHOW: 'NO_SHOW',
+  RECALL: 'CALLED',
+  REOPEN: 'WAITING',
+};
+
+export async function performQueueLifecycleAction(
+  queueUuid: string,
+  action: QueueLifecycleAction,
+  comment?: string,
+): Promise<unknown> {
+  const status = lifecycleStatusByAction[action];
+
+  try {
+    const response = await openmrsFetch(`${restBaseUrl}/patientqueueing/providerqueuebylocation/${queueUuid}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, comment }),
+    });
+    handleMutate(`${restBaseUrl}/patientqueue`);
+    return response?.data;
+  } catch (error) {
+    const message =
+      extractErrorMessagesFromResponse(error)?.[0] ?? 'Action failed. Please check your privileges and try again.';
+    throw new Error(message);
+  }
+}

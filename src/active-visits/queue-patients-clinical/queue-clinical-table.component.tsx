@@ -33,6 +33,7 @@ import {
 } from '../../helpers/functions';
 import PickPatientActionMenu from '../pick-queue-patient-action-action.component';
 import NotesActionsMenu from '../notes/notes-action-menu.components';
+import QueueLifecycleActions from '../queue-lifecycle-actions.component';
 import styles from '../active-visits-table.scss';
 import dayjs from 'dayjs';
 import StatusIcon, { QueueStatus } from '../../utils/utils';
@@ -239,6 +240,8 @@ const ActiveClinicalVisitsTable: React.FC<ActiveVisitsTableProps> = ({ status })
             {patientqueue?.status === 'PENDING' && (
               <PickPatientActionMenu queueEntry={patientqueue} closeModal={() => true} />
             )}
+
+            <QueueLifecycleActions queueEntry={patientqueue} />
 
             {['COMPLETED', 'PICKED', 'ON_HOLD', 'NO_SHOW'].includes(patientqueue?.status) && (
               <ViewQueuePatientActionMenu

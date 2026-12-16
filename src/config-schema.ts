@@ -38,6 +38,13 @@ export const configSchema = {
       'Whether on start visit form should handle submission of the extra visit attributes from the extra visit attributes slot',
     _default: false,
   },
+  servicePointNames: {
+    _type: Type.Array,
+    _elements: { _type: Type.String },
+    _description:
+      'Service point display names shown in the reception metrics tiles. Matched against the display names of the location tags configured in the patientqueueing.locationTagPatientQueueCategory global property.',
+    _default: ['Triage', 'Clinical Room', 'Laboratory', 'Radiology', 'Main Pharmacy'],
+  },
 };
 
 export interface PatientQueueConfig {
@@ -48,4 +55,5 @@ export interface PatientQueueConfig {
   triageDashboardPrivilege: string;
   clinicianDashboardPrivilege: string;
   showExtraVisitAttributesSlot?: boolean;
+  servicePointNames?: Array<string>;
 }

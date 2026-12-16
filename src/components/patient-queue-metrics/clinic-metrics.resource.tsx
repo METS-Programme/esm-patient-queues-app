@@ -1,7 +1,8 @@
 import useSWR from 'swr';
-import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import { openmrsFetch, restBaseUrl, useConfig } from '@openmrs/esm-framework';
 import { type PatientQueue } from '../../types/patient-queues';
 import { getMetrics } from './clinic-metrics.component';
+import { type PatientQueueConfig } from '../../config-schema';
 import { type Value } from '../../summary-tiles/summary-tile.component';
 export interface PatientStats {
   locationTag: LocationTag;
@@ -32,9 +33,14 @@ export function useServicePointCount(parentLocation: string, beforeDate: string,
   const { data, error, isLoading, isValidating, mutate } = useSWR<{ data: { results: Array<PatientStats> } }, Error>(
     apiUrl,
     openmrsFetch,
+    {
+      // queue entries also change from the kiosk and provider dashboard
+      refreshInterval: 45000,
+    },
   );
 
-  const servicePoints = ['Triage', 'Clinical Room', 'Laboratory', 'Radiology', 'Main Pharmacy'];
+  const { servicePointNames } = useConfig<PatientQueueConfig>();
+  const servicePoints = servicePointNames ?? ['Triage', 'Clinical Room', 'Laboratory', 'Radiology', 'Main Pharmacy'];
   const patientStatsArray: Array<Value> = [];
 
   servicePoints.map((servicePoint) => {
