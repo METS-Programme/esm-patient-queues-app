@@ -129,7 +129,15 @@ const ActiveClinicalVisitsTable: React.FC<ActiveVisitsTableProps> = ({ status })
         entries = entries.filter((entry) => entry.status === 'COMPLETED');
         break;
       case QueueStatus.Pending:
-        entries = entries.filter((entry) => entry.status === 'PENDING' || entry.status === 'PICKED');
+        // the In Queue tab keeps held and no-show entries visible so they are
+        // never lost; TRANSFERRED rows belong to the room the patient left
+        entries = entries.filter(
+          (entry) =>
+            entry.status === 'PENDING' ||
+            entry.status === 'PICKED' ||
+            entry.status === 'ON_HOLD' ||
+            entry.status === 'NO_SHOW',
+        );
         break;
       default:
         if (status) {
@@ -150,13 +158,16 @@ const ActiveClinicalVisitsTable: React.FC<ActiveVisitsTableProps> = ({ status })
       (entry) => !entry?.queueRoom?.tags?.length || locationHasTag(entry.queueRoom, clinicalRoomTag),
     );
 
-    // Sort entries based on `status` and creation time
+    // Sort entries based on `status` and creation time: being attended first,
+    // then waiting, then held/no-show — each group oldest first
     entries.sort((a, b) => {
-      if (a.status === 'PICKED' && b.status !== 'PICKED') {
-        return 1;
-      } else if (a.status !== 'PICKED' && b.status === 'PICKED') {
-        return -1;
-      }
+      const rank = (entryStatus: string) => {
+        if (entryStatus === 'PICKED') return 0;
+        if (entryStatus === 'PENDING') return 1;
+        if (entryStatus === 'ON_HOLD') return 2;
+        return 3;
+      };
+      if (rank(a.status) !== rank(b.status)) return rank(a.status) - rank(b.status);
       return new Date(a.dateCreated).getTime() - new Date(b.dateCreated).getTime();
     });
 
@@ -229,7 +240,7 @@ const ActiveClinicalVisitsTable: React.FC<ActiveVisitsTableProps> = ({ status })
               <PickPatientActionMenu queueEntry={patientqueue} closeModal={() => true} />
             )}
 
-            {(patientqueue?.status === 'COMPLETED' || patientqueue?.status === 'PICKED') && (
+            {['COMPLETED', 'PICKED', 'ON_HOLD', 'NO_SHOW'].includes(patientqueue?.status) && (
               <ViewQueuePatientActionMenu
                 to={`\${openmrsSpaBase}/patient/${patientqueue?.patient?.uuid}/chart`}
                 from={fromPage}

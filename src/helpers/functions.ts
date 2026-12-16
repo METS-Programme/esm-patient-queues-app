@@ -10,7 +10,14 @@ export const buildStatusString = (status: string) => {
     return `Attending`;
   } else if (status === 'completed') {
     return `Finished`;
+  } else if (status === 'on_hold') {
+    return `On Hold`;
+  } else if (status === 'no_show') {
+    return `No Show`;
+  } else if (status === 'transferred') {
+    return `Transferred`;
   }
+  return status;
 };
 
 export const trimVisitNumber = (visitNumber: string) => {

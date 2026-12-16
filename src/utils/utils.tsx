@@ -1,4 +1,4 @@
-import { Group, InProgress } from '@carbon/react/icons';
+import { Close, Group, InProgress, Pause, ArrowRight } from '@carbon/react/icons';
 import React from 'react';
 import { restBaseUrl } from '@openmrs/esm-framework';
 import debounce from 'lodash-es/debounce';
@@ -12,12 +12,26 @@ export function extractErrorMessagesFromResponse(errorObject) {
   return Object.values(fieldErrors).flatMap((errors: Array<Error>) => errors.map((error) => error.message));
 }
 
-export const QueueStatus = { Completed: 'completed', Pending: 'pending', Picked: 'picked' };
+// Statuses the backend patientqueueing module sets on PatientQueue entries.
+// ON_HOLD / NO_SHOW / TRANSFERRED were added with the queue-management alignment;
+// TRANSFERRED rows belong to the room the patient moved from and stay out of the
+// active queue views.
+export const QueueStatus = {
+  Completed: 'completed',
+  Pending: 'pending',
+  Picked: 'picked',
+  OnHold: 'on_hold',
+  NoShow: 'no_show',
+  Transferred: 'transferred',
+};
 
 export enum QueueEnumStatus {
   COMPLETED = 'COMPLETED',
   PICKED = 'PICKED',
   PENDING = 'PENDING',
+  ON_HOLD = 'ON_HOLD',
+  NO_SHOW = 'NO_SHOW',
+  TRANSFERRED = 'TRANSFERRED',
 }
 
 const refreshDashboardMetrics = debounce(
@@ -43,6 +57,12 @@ function StatusIcon({ status }) {
       return <Group size={16} />;
     case 'completed':
       return <Group size={16} />;
+    case 'on_hold':
+      return <Pause size={16} />;
+    case 'no_show':
+      return <Close size={16} />;
+    case 'transferred':
+      return <ArrowRight size={16} />;
     default:
       return null;
   }

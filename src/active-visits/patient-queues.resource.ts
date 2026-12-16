@@ -12,6 +12,7 @@ import { getSessionLocationApiUrl } from '../hooks/useQueueRooms';
 import { type NewVisitPayload, type ProviderResponse } from '../types';
 import { type ResourceFilterCriteria, ResourceRepresentation, toQueryParams } from '../utils/resource-filter-criteria';
 import { type PageableResult } from '../utils/pageable-result';
+import { QueueStatus } from '../utils/utils';
 import { useEffect, useState } from 'react';
 import last from 'lodash-es/last';
 export const patientQueueStartVisitFormWorkspace = 'patient-queues-start-visit-form-workspace';
@@ -242,7 +243,11 @@ export function usePatientQueues(filter: PatientQueueFilter) {
       data: PageableResult<PatientQueue>;
     },
     Error
-  >(apiUrl, openmrsFetch);
+  >(apiUrl, openmrsFetch, {
+    // entries are also moved by the kiosk and provider dashboard; poll so those
+    // changes converge without waiting for a local mutation trigger
+    refreshInterval: 45000,
+  });
 
   return {
     items: data?.data || <PageableResult<PatientQueue>>{},
@@ -262,6 +267,11 @@ export function usePatientQueuePages(
   const [currentPageSize, setPageSize] = useState(10);
   const [searchString, setSearchString] = useState<string | null>(null);
 
+  // The In Queue tab also shows ON_HOLD and NO_SHOW entries; 'queued' asks the
+  // backend for every non-terminal status instead of PENDING only. Room-scoped
+  // (My Location) queries fetch all statuses and rely on client-side filtering.
+  const serverStatus = isToggled ? (currentStatus === QueueStatus.Pending ? 'queued' : currentStatus) : '';
+
   const [patientQueueFilter, setPatientQueueFilter] = useState<PatientQueueFilter>({
     startIndex: currentPage - 1,
     v: ResourceRepresentation.Full,
@@ -269,7 +279,7 @@ export function usePatientQueuePages(
     q: null,
     totalCount: true,
     parentLocation: isToggled && !isClinical ? currentLocation : '',
-    status: isToggled ? currentStatus : '',
+    status: serverStatus,
     room: !isToggled ? currentLocation : '',
   });
 
@@ -284,10 +294,10 @@ export function usePatientQueuePages(
       q: searchString,
       totalCount: true,
       parentLocation: isToggled && !isClinical ? currentLocation : '',
-      status: isToggled ? currentStatus : '',
+      status: serverStatus,
       room: !isToggled ? currentLocation : '',
     });
-  }, [searchString, currentPage, currentPageSize, currentLocation, currentStatus, isToggled, isClinical]);
+  }, [searchString, currentPage, currentPageSize, currentLocation, currentStatus, isToggled, isClinical, serverStatus]);
 
   return {
     items: pagination.results,
